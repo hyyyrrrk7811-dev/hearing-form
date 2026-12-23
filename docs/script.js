@@ -178,9 +178,10 @@
       type: "radio-other",
       title: "録音データのお渡し方法",
       description:
-        "データのお渡し方法はお客様でSSDを持ち込んでいただき、そこにコピーを取ることを推奨しています\nSSDがない場合はHDDも可能、容量としては１曲あたり10GBほどを目安にするとよいです。\nギガファイル便などにアップロードも可能ですが、時間がかかります(1曲15分程度)ので、早めにレコーディングを終了すること、ご了承くださいませ。\nデータは基本的にスタジオには保存しませんので外部エンジニアにお渡しする際はご注意ください。\n\n※スタジオのPCはMacです。製品によっては古いOSにしか対応していないハードディスクもございますのでご注意ください。",
+        "データのお渡し方法はお客様でSSDを持ち込んでいただき、そこにコピーを取ることを推奨しています\nSSDがない場合はHDDも可能、容量としては１曲あたり10GBほどを目安にするとよいです。\nギガファイル便などにアップロードも可能ですが、時間がかかります(1曲15分程度)ので、早めにレコーディングを終了すること、ご了承くださいませ。\nデータは基本的にスタジオには保存しませんので外部エンジニアにお渡しする際はご注意ください。",
       required: true,
       otherPlaceholder: "お渡し方法を入力してください",
+      driveGuide: true,
       options: [
         { value: "持ち込みSSDへコピー", note: "(Windows専用にフォーマットされたものは不可)" },
         { value: "持ち込みHDDへコピー", note: "(Windows専用にフォーマットされたものは不可)" },
@@ -819,6 +820,30 @@
       </div>`;
   }
 
+  // 持ち込むSSDの例（オリジナルのイラスト）と、Macで使えない形式の注意
+  function driveGuideMarkup() {
+    return `
+      <div class="drive-guide">
+        <p class="drive-guide__title">持ち込むSSDの例</p>
+        <svg class="drive-guide__art" viewBox="0 0 320 130" role="img" aria-label="手のひらサイズの外付けSSDと、接続用のType-Cケーブル">
+          <rect x="24" y="16" width="120" height="84" rx="14" fill="#4a5568" />
+          <rect x="34" y="26" width="100" height="64" rx="8" fill="#5a6678" />
+          <text x="84" y="65" text-anchor="middle" font-size="22" font-weight="700" fill="#ffffff">SSD</text>
+          <rect x="144" y="50" width="16" height="16" rx="3" fill="#a0aec0" />
+          <path d="M160 58 C 215 58, 185 100, 248 76" fill="none" stroke="#4a5568" stroke-width="6" stroke-linecap="round" />
+          <rect x="244" y="66" width="30" height="20" rx="5" fill="#a0aec0" transform="rotate(-12 259 76)" />
+          <rect x="273" y="66" width="17" height="11" rx="5.5" fill="#cbd5e0" transform="rotate(-12 281 71)" />
+          <text x="84" y="122" text-anchor="middle" font-size="13" fill="#4a5568">外付けタイプのSSD</text>
+          <text x="252" y="122" text-anchor="middle" font-size="13" fill="#4a5568">Type-Cケーブル</text>
+        </svg>
+        <p class="drive-guide__text">手のひらサイズの「外付けSSD」です。<br>接続ケーブルは<br><strong>Type-C</strong> か <strong>Thunderbolt 3以降</strong> でお願いします。</p>
+        <div class="drive-guide__warning">
+          <p><strong>藤枝で使っているPCはMacです。<br>Windows用にフォーマットされたもの（NTFS形式）は使えません。</strong></p>
+          <p>exFAT形式・Mac用の形式は使えます。製品によっては古いOSにしか対応していないものもございますのでご注意ください。</p>
+        </div>
+      </div>`;
+  }
+
   function profilesMarkup(profiles) {
     return `
       <section class="engineers">
@@ -1059,6 +1084,7 @@
             <img class="question-image" src="${escapeHtml(q.image.src)}" alt="${escapeHtml(q.image.alt)}" loading="lazy">
           </a>` : ""}
         ${q.guideBox ? guideBoxMarkup(q.guideBox) : ""}
+        ${q.driveGuide ? driveGuideMarkup() : ""}
         ${q.profiles ? profilesMarkup(q.profiles) : ""}
         <div class="field">${fieldMarkup(q)}</div>
         <p class="field-error" id="field-error"></p>

@@ -1417,3 +1417,51 @@ body {
 .option--above {
   margin-bottom: 10px;
 }
+
+/* ---------- 持ち込みSSDの案内 ---------- */
+
+.drive-guide {
+  padding: 16px;
+  text-align: center;
+  background: #f0f5ff;
+  border: 1px solid #b9cdf2;
+  border-radius: var(--radius);
+}
+
+.drive-guide p {
+  margin: 0;
+}
+
+.drive-guide .drive-guide__title {
+  font-weight: 700;
+}
+
+.drive-guide__art {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 10px auto;
+  padding: 8px 0;
+  background: #ffffff;
+  border-radius: 8px;
+}
+
+.drive-guide .drive-guide__text {
+  font-size: 0.9rem;
+}
+
+.drive-guide__warning {
+  margin-top: 12px;
+  padding: 12px;
+  text-align: left;
+  font-size: 0.85rem;
+  color: #7a271a;
+  background: #fff4ed;
+  border: 2px solid #e8833a;
+  border-radius: 8px;
+}
+
+.drive-guide__warning p + p {
+  margin-top: 6px;
+}
