@@ -1022,94 +1022,6 @@ body {
   cursor: pointer;
 }
 
-/* ---------- Recording method per song (録音方法) ---------- */
-
-.rec-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.rec-song {
-  padding: 14px 16px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.rec-song__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.rec-song__head .inst-song__title {
-  margin: 0;
-}
-
-.rec-song__tools {
-  display: flex;
-  gap: 6px;
-}
-
-.rec-tool {
-  padding: 6px 14px;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--color-primary);
-  background: transparent;
-  border: 1px solid var(--color-primary);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.rec-tool:hover:not(:disabled) {
-  background: rgba(45, 108, 223, 0.08);
-}
-
-.rec-tool:disabled {
-  color: var(--color-text-muted);
-  border-color: var(--color-border);
-  cursor: not-allowed;
-}
-
-.rec-sub {
-  margin: -2px 0 2px 14px;
-  padding: 12px 14px;
-  background: var(--color-bg);
-  border-radius: var(--radius);
-}
-
-.rec-sub[hidden] {
-  display: none;
-}
-
-.rec-sub__label {
-  margin: 0 0 8px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
-
-.rec-sub__empty {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-.rec-sub .option {
-  background: var(--color-surface);
-}
-
-.rec-song .option:has(input:disabled) {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* ---------- Demo audio links per song (デモ音源) ---------- */
 
 .link-list {
@@ -1457,4 +1369,51 @@ body {
   margin-bottom: 2px;
   font-size: 0.75rem;
   color: var(--color-primary-dark);
+}
+
+/* ---------- Guide box (推奨曲数などの案内) ---------- */
+
+.guide-box {
+  padding: 16px;
+  text-align: center;
+  background: #f0f5ff;
+  border: 1px solid #b9cdf2;
+  border-radius: var(--radius);
+}
+
+.guide-box p {
+  margin: 0;
+}
+
+.guide-box .guide-box__condition {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.guide-box__case {
+  margin-top: 12px;
+  padding: 12px 8px;
+  background: var(--color-surface);
+  border-radius: 8px;
+}
+
+.guide-box .guide-box__label {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.guide-box .guide-box__formula {
+  margin: 4px 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
+.guide-box .guide-box__example {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.option--above {
+  margin-bottom: 10px;
 }

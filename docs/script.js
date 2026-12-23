@@ -80,6 +80,14 @@
       addLabel: "曲を追加する",
       title: "楽曲情報（曲名 / BPM / 拍子 / キー）",
       description: "分かる範囲で構いません。決まっていたら録音順で入力してください。",
+      // 枠で囲んで目立たせる案内
+      guideBox: {
+        condition: "ドラム・ベース・ギター2本・ボーカル・コーラスの場合",
+        cases: [
+          { label: "レコーディングが初めてのバンド", formula: "推奨する曲数 = 日数 − 1", example: "例：3日の場合　3 − 1 = 2曲" },
+          { label: "レコーディングに慣れているバンド", formula: "推奨する曲数 = 日数と同じ", example: "例：3日の場合 → 3曲" },
+        ],
+      },
       required: false,
       songFields: [
         { key: "title", label: "曲名", example: "夏の残響" },
@@ -148,25 +156,13 @@
     },
     {
       id: "recordingMethod",
-      type: "song-methods",
+      type: "textarea",
       title: "録音方法のご希望",
       description:
-        "各曲の録音方法を選んでください（「同時録音」と「個別」は両方選べます）。6ページ目で入力した曲が録音順に表示されます。同時録音（3ブース）の場合は、下記の組み合わせから選んでください。「個別」を選ぶと、7ページ目で選んだ楽器の中から、個別に録音するものを選べます。録音方法は「コピー」して、他の曲に「ペースト」できます。\n※ボーカルは原則個別で録ります。同時録音を希望したい場合、いくつかの制約が発生するため、ご了承ください",
-      required: true,
-      // 同時録音は最大3つまで。ギターは、リードギターとリズムギターに分けている。
-      // 先頭の3つ（ドラム・ベース系）は、この並びで固定。
-      simultaneousOptions: [
-        "ドラム・ベース・リズムギター",
-        "ドラム・ベース・リードギター",
-        "ドラム・ベース",
-        "ドラム・リードギター・リズムギター",
-        "ドラム・リードギター・アコギ",
-        "ドラム・リズムギター・アコギ",
-        "ドラム・ベース・アコギ",
-        "リードギター・リズムギター",
-        "リードギター・ベース",
-        "リズムギター・ベース",
-      ],
+        "録音方法についてはフォーム回答を確認してからエンジニアで考えさせていただきますが、ご要望があればご記入ください。\n※時間やセッティングの都合上、ご要望通りの方法で実施できない場合もございます。",
+      placeholder: "例：ドラム・ベースは同時に録りたい、ボーカルは1日1曲にしたい、など",
+      checkbox: { id: "recordingMethodOmakase", label: "お任せ" },
+      required: false,
     },
     {
       id: "demoAudio",
@@ -292,8 +288,26 @@
     { version: 3, at: 16 },
   ];
 
+  // 以前の版（曲ごとに録音方法を選ぶ形式）で保存された内容を、ご要望欄に入れる文章にする
+  function legacyMethodText(answers) {
+    const songs = Array.isArray(answers.songInfo) ? answers.songInfo : [];
+    return answers.recordingMethod
+      .map((item) => {
+        const index = songs.findIndex((song) => song.id === item.id);
+        const methods = (item.methods || []).map((method) => {
+          if (method === "同時録音") return `同時録音（${item.simultaneous}）`;
+          if (method === "個別")
+            return `個別（${item.individualAll ? "同時録音するもの以外は個別" : (item.individual || []).join("、")}）`;
+          return method;
+        });
+        return `${index >= 0 ? `${index + 1}曲目 ` : ""}${item.title || ""}：${methods.join(" ＋ ")}`;
+      })
+      .join("\n");
+  }
+
   function upgradeRecord(record, page) {
     const answers = record.answers || {};
+    if (Array.isArray(answers.recordingMethod)) answers.recordingMethod = legacyMethodText(answers);
     let step = record.step ?? 0;
     let maxStep = record.maxStep ?? step;
     let wanted = page;
@@ -554,125 +568,6 @@
     }
   }
 
-  // ---------- 録音方法（曲ごと） ----------
-
-  let methodClipboard = null;
-
-  function songIds() {
-    const songs = Array.isArray(state.answers.songInfo) ? state.answers.songInfo.filter((song) => song.id) : [];
-    return songs.length ? songs.map((song) => song.id) : ["_none"];
-  }
-
-  function songInstrumentLabels(songId) {
-    const entry = (Array.isArray(state.answers.recordingInstruments) ? state.answers.recordingInstruments : []).find(
-      (item) => item.id === songId
-    );
-    const labels = (entry ? entry.instruments : []).map((inst) =>
-      inst.name === "Other" && inst.other ? `Other（${inst.other}）` : inst.name
-    );
-    return [...new Set(labels)];
-  }
-
-  function recSongCard(q, song, index, saved) {
-    const current = {
-      methods: saved ? saved.methods ?? (saved.method ? [saved.method] : []) : [],
-      simultaneous: saved?.simultaneous ?? "",
-      individualAll: Boolean(saved?.individualAll),
-      individual: saved?.individual ?? [],
-    };
-    const labels = songInstrumentLabels(song.id);
-    const input = (type, role, name, value, checked, extra = "") => `
-      <label class="option">
-        <input type="${type}" data-role="${role}" ${name ? `name="${name}"` : ""} value="${escapeHtml(value)}" ${checked ? "checked" : ""} ${extra}>
-        <span class="option__text">${escapeHtml(value)}</span>
-      </label>`;
-    const has = (method) => current.methods.includes(method);
-
-    return `
-      <div class="rec-song" data-id="${escapeHtml(song.id)}" data-title="${escapeHtml(song.title || "")}">
-        <div class="rec-song__head">
-          <p class="inst-song__title">
-            <span class="inst-song__number">${index + 1}曲目</span>
-            <span class="inst-song__name">${escapeHtml(song.title || "（曲名未入力）")}</span>
-          </p>
-          <div class="rec-song__tools">
-            <button type="button" class="rec-tool rec-copy">コピー</button>
-            <button type="button" class="rec-tool rec-paste" ${methodClipboard ? "" : "disabled"}>ペースト</button>
-          </div>
-        </div>
-        <div class="options">
-          ${input("checkbox", "method", "", "同時録音", has("同時録音"), has("スタッフにお任せ") ? "disabled" : "")}
-          <div class="rec-sub" data-for="同時録音" ${has("同時録音") ? "" : "hidden"}>
-            <p class="rec-sub__label">同時録音の組み合わせ</p>
-            <div class="options">
-              ${q.simultaneousOptions.map((o) => input("radio", "combo", `rec-${song.id}-combo`, o, current.simultaneous === o)).join("")}
-            </div>
-          </div>
-          ${input("checkbox", "method", "", "個別", has("個別"), has("スタッフにお任せ") ? "disabled" : "")}
-          <div class="rec-sub" data-for="個別" ${has("個別") ? "" : "hidden"}>
-            <p class="rec-sub__label">個別に録音するもの</p>
-            <div class="options">
-              ${input("checkbox", "indiv-all", "", "同時録音するもの以外は個別", current.individualAll)}
-              ${labels.map((label) => input("checkbox", "indiv", "", label, current.individual.includes(label), current.individualAll ? "disabled" : "")).join("")}
-            </div>
-            ${labels.length ? "" : '<p class="rec-sub__empty">7ページ目で、この曲の楽器が選ばれていません。</p>'}
-          </div>
-          ${input("checkbox", "method", "", "スタッフにお任せ", has("スタッフにお任せ"))}
-        </div>
-      </div>`;
-  }
-
-  function readMethodCard(card) {
-    const methods = [...card.querySelectorAll('[data-role="method"]:checked')].map((box) => box.value);
-    const individual = methods.includes("個別");
-    const all = individual && Boolean(card.querySelector('[data-role="indiv-all"]:checked'));
-    return {
-      methods,
-      simultaneous: methods.includes("同時録音") ? card.querySelector('[data-role="combo"]:checked')?.value || "" : "",
-      individualAll: all,
-      individual:
-        individual && !all ? [...card.querySelectorAll('[data-role="indiv"]:checked')].map((box) => box.value) : [],
-    };
-  }
-
-  // 「同時録音するもの以外は個別」を選んだら、楽器の個別選択は不要なので無効にする
-  function syncIndividual(card) {
-    const all = Boolean(card.querySelector('[data-role="indiv-all"]:checked'));
-    card.querySelectorAll('[data-role="indiv"]').forEach((box) => {
-      box.disabled = all;
-      if (all) box.checked = false;
-    });
-  }
-
-  function syncMethodSubs(card) {
-    // 「スタッフにお任せ」を選んだら、他の録音方法は選べなくする（外すと選べる）
-    const omakase = card.querySelector('[data-role="method"][value="スタッフにお任せ"]');
-    card.querySelectorAll('[data-role="method"]').forEach((box) => {
-      if (box === omakase) return;
-      box.disabled = omakase.checked;
-      if (omakase.checked) box.checked = false;
-    });
-    const methods = [...card.querySelectorAll('[data-role="method"]:checked')].map((box) => box.value);
-    card.querySelectorAll(".rec-sub").forEach((sub) => {
-      sub.hidden = !methods.includes(sub.dataset.for);
-    });
-    syncIndividual(card);
-  }
-
-  function applyMethodCard(card, data) {
-    card.querySelectorAll('[data-role="method"]').forEach((box) => (box.checked = data.methods.includes(box.value)));
-    card.querySelectorAll('[data-role="combo"]').forEach(
-      (radio) => (radio.checked = data.methods.includes("同時録音") && radio.value === data.simultaneous)
-    );
-    card.querySelectorAll('[data-role="indiv-all"]').forEach(
-      (box) => (box.checked = data.methods.includes("個別") && data.individualAll)
-    );
-    card.querySelectorAll('[data-role="indiv"]').forEach(
-      (box) => (box.checked = data.methods.includes("個別") && data.individual.includes(box.value))
-    );
-    syncMethodSubs(card);
-  }
-
   function newId() {
     return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   }
@@ -820,17 +715,6 @@
         </div>`;
     }
 
-    if (q.type === "song-methods") {
-      const songs = Array.isArray(state.answers.songInfo) ? state.answers.songInfo.filter((song) => song.id) : [];
-      const saved = Array.isArray(value) ? value : [];
-      const list = songs.length ? songs : [{ id: "_none", title: "" }];
-      return `
-        <div class="rec-list" id="field-${q.id}" data-question="${q.id}">
-          ${songs.length ? "" : '<p class="inst-list__note">6ページ目で曲を入力すると、ここに曲ごとに表示されます。曲を入力しない場合は、まとめて選択してください。</p>'}
-          ${list.map((song, i) => recSongCard(q, song, i, saved.find((item) => item.id === song.id))).join("")}
-        </div>`;
-    }
-
     if (q.type === "song-instruments") {
       const songs = Array.isArray(state.answers.songInfo) ? state.answers.songInfo.filter((s) => s.id) : [];
       const saved = Array.isArray(value) ? value : [];
@@ -858,7 +742,13 @@
     }
 
     if (q.type === "textarea") {
-      return `<textarea id="field-${q.id}" name="${q.id}" placeholder="${escapeHtml(examplePlaceholder(q))}">${escapeHtml(value)}</textarea>`;
+      const box = q.checkbox
+        ? `<label class="option option--above">
+             <input type="checkbox" id="field-${q.checkbox.id}" ${state.answers[q.checkbox.id] ? "checked" : ""}>
+             <span class="option__text">${escapeHtml(q.checkbox.label)}</span>
+           </label>`
+        : "";
+      return `${box}<textarea id="field-${q.id}" name="${q.id}" placeholder="${escapeHtml(q.placeholder || examplePlaceholder(q))}">${escapeHtml(value)}</textarea>`;
     }
 
     if (q.type === "single-checkbox") {
@@ -910,6 +800,23 @@
   // 説明文の **強調** を太字・斜体にする（それ以外のHTMLはエスケープ）
   function formatDescription(text) {
     return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong class="question__em">$1</strong>');
+  }
+
+  function guideBoxMarkup(box) {
+    return `
+      <div class="guide-box">
+        <p class="guide-box__condition">${escapeHtml(box.condition)}</p>
+        ${box.cases
+          .map(
+            (item) => `
+        <div class="guide-box__case">
+          <p class="guide-box__label">${escapeHtml(item.label)}</p>
+          <p class="guide-box__formula">${escapeHtml(item.formula)}</p>
+          <p class="guide-box__example">${escapeHtml(item.example)}</p>
+        </div>`
+          )
+          .join("")}
+      </div>`;
   }
 
   function profilesMarkup(profiles) {
@@ -1037,14 +944,6 @@
       });
       return;
     }
-    if (e.target.matches('.rec-song input[data-role="method"]')) {
-      syncMethodSubs(e.target.closest(".rec-song"));
-      return;
-    }
-    if (e.target.matches('.rec-song input[data-role="indiv-all"]')) {
-      syncIndividual(e.target.closest(".rec-song"));
-      return;
-    }
     if (e.target.matches(".equip input[data-id]")) {
       updateEquipmentCounts(e.target.closest(".equip"));
       return;
@@ -1059,29 +958,6 @@
     const editButton = e.target.closest(".confirm__edit");
     if (editButton) {
       jumpToStep(parseInt(editButton.dataset.step, 10));
-      return;
-    }
-
-    const copyButton = e.target.closest(".rec-copy");
-    const pasteButton = e.target.closest(".rec-paste");
-    if (copyButton || pasteButton) {
-      const card = e.target.closest(".rec-song");
-      if (copyButton) {
-        const data = readMethodCard(card);
-        if (!data.methods.length) {
-          showToast("先に録音方法を選んでください");
-          return;
-        }
-        methodClipboard = data;
-        el.container.querySelectorAll(".rec-paste").forEach((button) => (button.disabled = false));
-        showToast("録音方法をコピーしました");
-      } else if (methodClipboard) {
-        applyMethodCard(card, methodClipboard);
-        const missing = methodClipboard.individual.filter(
-          (label) => !card.querySelector(`[data-role="indiv"][value="${CSS.escape(label)}"]`)
-        );
-        showToast(missing.length ? "貼り付けました（この曲にない楽器は除きました）" : "貼り付けました");
-      }
       return;
     }
 
@@ -1182,6 +1058,7 @@
           <a class="question-image-link" href="${escapeHtml(q.image.src)}" target="_blank" rel="noopener noreferrer">
             <img class="question-image" src="${escapeHtml(q.image.src)}" alt="${escapeHtml(q.image.alt)}" loading="lazy">
           </a>` : ""}
+        ${q.guideBox ? guideBoxMarkup(q.guideBox) : ""}
         ${q.profiles ? profilesMarkup(q.profiles) : ""}
         <div class="field">${fieldMarkup(q)}</div>
         <p class="field-error" id="field-error"></p>
@@ -1212,16 +1089,6 @@
     return `${index >= 0 ? `${index + 1}曲目 ` : ""}${entry.title || "（曲名未入力）"}`;
   }
 
-  function methodSummary(item) {
-    return (item.methods || [])
-      .map((method) => {
-        if (method === "同時録音") return `同時録音（${item.simultaneous}）`;
-        if (method === "個別") return `個別（${item.individualAll ? "同時録音するもの以外は個別" : item.individual.join("、")}）`;
-        return method;
-      })
-      .join(" ＋ ");
-  }
-
   function equipmentLines(value) {
     const lines = [];
     const selected = value && Array.isArray(value.selected) ? value.selected : [];
@@ -1243,8 +1110,10 @@
     const list = Array.isArray(value) ? value : [];
     switch (q.type) {
       case "text":
-      case "textarea":
-        return value ? String(value).split("\n") : [];
+      case "textarea": {
+        const checked = q.checkbox && state.answers[q.checkbox.id] ? [q.checkbox.label] : [];
+        return checked.concat(value ? String(value).split("\n") : []);
+      }
       case "single-checkbox":
         return value ? [q.label] : [];
       case "multi-text":
@@ -1263,8 +1132,6 @@
         return list.map((item) => `${songLabel(item)}：${item.instruments.map(instrumentLabel).join("、")}`);
       case "equipment-picker":
         return equipmentLines(value);
-      case "song-methods":
-        return list.map((item) => `${songLabel(item)}：${methodSummary(item)}`);
       case "song-links":
         return list.map((item) => `${songLabel(item)}：${item.url}`);
       case "amp-usage":
@@ -1493,10 +1360,6 @@
         label: card.dataset.label,
         uses: [...card.querySelectorAll('[data-role="amp-use"]:checked')].map((box) => box.value),
       }));
-    } else if (q.type === "song-methods") {
-      state.answers[q.id] = [...document.querySelectorAll(`#field-${q.id} .rec-song`)]
-        .map((card) => ({ id: card.dataset.id, title: card.dataset.title, ...readMethodCard(card) }))
-        .filter((song) => song.methods.length);
     } else if (q.type === "song-instruments") {
       state.answers[q.id] = [...document.querySelectorAll(`#field-${q.id} .inst-song`)]
         .map((card) => ({
@@ -1518,6 +1381,7 @@
     } else if (q.type === "text" || q.type === "textarea") {
       const input = document.getElementById(`field-${q.id}`);
       state.answers[q.id] = input.value.trim();
+      if (q.checkbox) state.answers[q.checkbox.id] = document.getElementById(`field-${q.checkbox.id}`).checked;
     } else if (q.type === "single-checkbox") {
       const input = document.getElementById(`field-${q.id}`);
       state.answers[q.id] = input.checked;
@@ -1555,20 +1419,6 @@
       return complete
         ? ""
         : "すべてのギターアンプ・キャビネットについて、リードギター用かリズムギター用かを選んでください（両方に使う場合は両方を選んでください）。";
-    }
-
-    if (q.type === "song-methods") {
-      const answers = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
-      const complete = songIds().every((id) => {
-        const item = answers.find((a) => a.id === id);
-        return (
-          item &&
-          item.methods.length &&
-          (!item.methods.includes("同時録音") || item.simultaneous) &&
-          (!item.methods.includes("個別") || item.individualAll || item.individual.length)
-        );
-      });
-      return complete ? "" : "すべての曲の録音方法を選んでください（同時録音は組み合わせ、個別は録音するものも選んでください）。";
     }
 
     const value = state.answers[q.id];
