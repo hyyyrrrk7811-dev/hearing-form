@@ -75,19 +75,38 @@
       example: "https://www.instagram.com/xxxxxxxx",
     },
     {
-      id: "songInfo",
-      type: "song-list",
-      addLabel: "曲を追加する",
-      title: "楽曲情報（曲名 / BPM / 拍子 / キー）",
-      description: "分かる範囲で構いません。決まっていたら録音順で入力してください。",
+      id: "songCountConfirmed",
+      type: "single-checkbox",
+      title: "推奨する曲数の確認",
+      description: "※あくまでエンジニア吉井の推奨です\n内容をご確認のうえ、チェックしてください。",
+      required: true,
+      label: "確認した",
+      // 案内の下に出す注意書き
+      caution: {
+        title: "上記より曲数を多くする場合",
+        lead: "次の時間や回数が少なくなります。",
+        items: ["音作りをする時間", "録り直しができるテイク数", "編集する時間　など"],
+        advice:
+          "「MIX後に聴くと、思ってた音と違う」となることをなるべく避けるため、アーティストが**レコーディングの時にしっかり音作りをして、それを楽曲に反映させる**ことをオススメします。",
+        example: "（ex. ギターのリバーブ感やドラムのチューニングなど。もちろんサポートはさせていただきます。）",
+        footnote: "※もちろん編集のお時間をその場でいただければ作業は可能です。",
+      },
       // 枠で囲んで目立たせる案内
       guideBox: {
+        extra: "予備で１曲準備しておく",
         condition: "ドラム・ベース・ギター2本・ボーカル・コーラスの場合",
         cases: [
           { label: "レコーディングが初めてのバンド", formula: "推奨する曲数 = 日数 − 1", example: "例：3日の場合　3 − 1 = 2曲" },
           { label: "レコーディングに慣れているバンド", formula: "推奨する曲数 = 日数と同じ", example: "例：3日の場合 → 3曲" },
         ],
       },
+    },
+    {
+      id: "songInfo",
+      type: "song-list",
+      addLabel: "曲を追加する",
+      title: "楽曲情報（曲名 / BPM / 拍子 / キー）",
+      description: "分かる範囲で構いません。決まっていたら録音順で入力してください。",
       required: false,
       songFields: [
         { key: "title", label: "曲名", example: "夏の残響" },
@@ -283,10 +302,12 @@
   // 版のない古い保存データは、開くときに、ページの番号（step / maxStep / URLのページ番号）を順に補正する。
   //   版2: 「ギターアンプ・キャビネットの使い道」を、位置8に追加
   //   版3: 「その他質問や共有事項」を、位置16（最終確認の手前）に追加
-  const STATE_VERSION = 3;
+  //   版4: 「推奨する曲数の確認」を、位置5（楽曲情報の手前）に追加
+  const STATE_VERSION = 4;
   const PAGE_INSERTIONS = [
     { version: 2, at: 8 },
     { version: 3, at: 16 },
+    { version: 4, at: 5 },
   ];
 
   // 以前の版（曲ごとに録音方法を選ぶ形式）で保存された内容を、ご要望欄に入れる文章にする
@@ -803,6 +824,18 @@
     return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong class="question__em">$1</strong>');
   }
 
+  function cautionMarkup(caution) {
+    return `
+      <div class="caution-box">
+        <p class="caution-box__title">${escapeHtml(caution.title)}</p>
+        <p>${escapeHtml(caution.lead)}</p>
+        <ul>${caution.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+        <p class="caution-box__advice">${formatDescription(caution.advice)}</p>
+        <p class="caution-box__example">${escapeHtml(caution.example)}</p>
+        <p class="caution-box__footnote">${escapeHtml(caution.footnote)}</p>
+      </div>`;
+  }
+
   function guideBoxMarkup(box) {
     return `
       <div class="guide-box">
@@ -817,7 +850,15 @@
         </div>`
           )
           .join("")}
-      </div>`;
+      </div>${
+        box.extra
+          ? `
+      <div class="guide-plus">
+        <p class="guide-plus__mark" aria-label="プラス">＋</p>
+        <p class="guide-plus__text">${escapeHtml(box.extra)}</p>
+      </div>`
+          : ""
+      }`;
   }
 
   // 持ち込むSSDの例（オリジナルのイラスト）と、Macで使えない形式の注意
@@ -1084,6 +1125,7 @@
             <img class="question-image" src="${escapeHtml(q.image.src)}" alt="${escapeHtml(q.image.alt)}" loading="lazy">
           </a>` : ""}
         ${q.guideBox ? guideBoxMarkup(q.guideBox) : ""}
+        ${q.caution ? cautionMarkup(q.caution) : ""}
         ${q.driveGuide ? driveGuideMarkup() : ""}
         ${q.profiles ? profilesMarkup(q.profiles) : ""}
         <div class="field">${fieldMarkup(q)}</div>
